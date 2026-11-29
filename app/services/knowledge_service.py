@@ -1,0 +1,68 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..errors import DocumentNotFoundError
+from ..repositories.knowledge_repo import KnowledgeRepository
+from ..schemas.schemas import (
+    DocumentChunkCreate,
+    DocumentChunkOut,
+    KnowledgeDocumentCreate,
+    KnowledgeDocumentOut,
+)
+
+
+class KnowledgeService:
+    def __init__(self, db: AsyncSession):
+        self.knowledge_repo = KnowledgeRepository(db)
+
+    async def add_document(
+        self, document: KnowledgeDocumentCreate
+    ) -> KnowledgeDocumentOut:
+        db_document = await self.knowledge_repo.add_document(
+            title=document.title, source_type=document.source_type
+        )
+        return db_document
+
+    async def add_chunks(self, document_chunk: DocumentChunkCreate) -> DocumentChunkOut:
+        chunk = await self.knowledge_repo.add_chunks(
+            document_id=document_chunk.document_id,
+            content=document_chunk.content,
+            chunk_index=document_chunk.chunk_index,
+            embedding=document_chunk.embedding,
+        )
+
+        return DocumentChunkOut.model_validate(chunk)
+
+    async def get_document(self, document_id: int) -> KnowledgeDocumentOut:
+        document = await self.knowledge_repo.get_document(document_id)
+        if document is None:
+            raise DocumentNotFoundError()
+
+        return KnowledgeDocumentOut.model_validate(document)
+
+    async def list_documents(
+        self, limit: int = 50, offset: int = 0
+    ) -> list[KnowledgeDocumentOut]:
+        documents = await self.knowledge_repo.list_documents(limit=limit, offset=offset)
+
+        return [KnowledgeDocumentOut.model_validate(doc) for doc in documents]
+
+    async def delete_document(self, document_id: int) -> None:
+        is_deleted = await self.knowledge_repo.delete_document(document_id)
+        if not is_deleted:
+            raise DocumentNotFoundError()
+
+    async def search(
+        self,
+        query_text: str,
+        limit: int = 5,
+        rrf_k: int = 60,
+    ) -> list[DocumentChunkOut]:
+        query_embedding: list[float] = []  # TODO: embedding eklenecek.
+        chunks = await self.knowledge_repo.search(
+            query_text=query_text,
+            query_embedding=query_embedding,
+            limit=limit,
+            rrf_k=rrf_k,
+        )
+
+        return [DocumentChunkOut.model_validate(chunk) for chunk in chunks]

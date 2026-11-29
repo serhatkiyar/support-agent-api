@@ -2,7 +2,6 @@ from sqlalchemy import delete, func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import models
-from ..schemas.schemas import DocumentChunkCreate, KnowledgeDocumentCreate
 
 TS_CONFIG = "turkish"
 
@@ -12,29 +11,36 @@ class KnowledgeRepository:
         self.db = db
 
     async def add_document(
-        self, document: KnowledgeDocumentCreate
+        self,
+        title: str,
+        source_type: str,
     ) -> models.KnowledgeDocument:
-        db_document = models.KnowledgeDocument(**document.model_dump())
+        db_document = models.KnowledgeDocument(title=title, source_type=source_type)
         self.db.add(db_document)
         await self.db.commit()
         await self.db.refresh(db_document)
         return db_document
 
     async def add_chunks(
-        self, document_chunk: DocumentChunkCreate
+        self,
+        document_id: int,
+        content: str,
+        chunk_index: int,
+        embedding: list[float],
     ) -> models.DocumentChunk:
         chunk = models.DocumentChunk(
-            **document_chunk.model_dump(),
-            search_vector=func.to_tsvector(TS_CONFIG, document_chunk.content),
+            document_id=document_id,
+            content=content,
+            chunk_index=chunk_index,
+            embedding=embedding,
+            search_vector=func.to_tsvector(TS_CONFIG, content),
         )
         self.db.add(chunk)
         await self.db.commit()
         await self.db.refresh(chunk)
         return chunk
 
-    async def get_document(
-        self, document_id: int
-    ) -> models.KnowledgeDocument | None:
+    async def get_document(self, document_id: int) -> models.KnowledgeDocument | None:
         stmt = select(models.KnowledgeDocument).where(
             models.KnowledgeDocument.id == document_id
         )
@@ -53,12 +59,13 @@ class KnowledgeRepository:
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
-    async def delete_document(self, document_id: int) -> None:
+    async def delete_document(self, document_id: int) -> bool:
         stmt = delete(models.KnowledgeDocument).where(
             models.KnowledgeDocument.id == document_id
         )
-        await self.db.execute(stmt)
+        result = await self.db.execute(stmt)
         await self.db.commit()
+        return (result.rowcount or 0) > 0
 
     async def search(
         self,

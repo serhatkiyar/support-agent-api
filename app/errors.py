@@ -18,3 +18,8 @@ class EmailAlreadyExistsError(AppError):
 class UserNotFoundError(AppError):
     status_code = 404
     detail = "Kullanıcı bulunamadı"
+
+
+class DocumentNotFoundError(AppError):
+    status_code = 404
+    detail = "Döküman bulunamadı"
