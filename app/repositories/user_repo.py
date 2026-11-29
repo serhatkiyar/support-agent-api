@@ -2,17 +2,18 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import models
-from ..schemas.schemas import UserCreate
 
 
 class UserRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create_user(self, user: UserCreate, hashed_password: str) -> models.User:
+    async def create_user(
+        self, name: str, email: str, hashed_password: str
+    ) -> models.User:
         new_user = models.User(
-            name=user.name,
-            email=user.email,
+            name=name,
+            email=email,
             password=hashed_password,
         )
 

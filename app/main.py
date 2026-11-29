@@ -1,10 +1,25 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .core.database import get_db
+from .errors import AppError
+from .routers.v1 import users
 
 app = FastAPI()
+app.include_router(users.router)
+
+
+@app.exception_handler(AppError)
+async def base_exception_handler(
+    request: Request,
+    exc: AppError,
+):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"message": exc.detail},
+    )
 
 
 @app.get("/")
