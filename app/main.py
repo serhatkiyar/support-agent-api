@@ -5,11 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .core.database import get_db
 from .errors import AppError
-from .routers.v1 import documents, users
+from .routers.v1 import documents, tickets, users
 
 app = FastAPI()
 app.include_router(users.router)
 app.include_router(documents.router)
+app.include_router(tickets.router)
 
 
 @app.exception_handler(AppError)

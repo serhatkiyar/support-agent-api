@@ -23,3 +23,8 @@ class UserNotFoundError(AppError):
 class DocumentNotFoundError(AppError):
     status_code = 404
     detail = "Döküman bulunamadı"
+
+
+class TicketNotFoundError(AppError):
+    status_code = 404
+    detail = "Ticket bulunamadı"

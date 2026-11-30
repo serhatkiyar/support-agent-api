@@ -3,21 +3,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import models
 from ..models.enums import Priority, TicketStatus
-from ..schemas.schemas import TicketCreate
 
 
 class TicketRepository:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create_ticket(self, ticket: TicketCreate) -> models.Ticket:
+    async def create_ticket(
+        self, conversation_id: int, user_id: int, reason: str, summary: str
+    ) -> models.Ticket:
+
         db_ticket = models.Ticket(
-            conversation_id=ticket.conversation_id,
-            user_id=ticket.user_id,
-            reason=ticket.reason,
-            summary=ticket.summary,
-            priority=ticket.priority.value,
-            status=ticket.status.value,
+            conversation_id=conversation_id,
+            user_id=user_id,
+            reason=reason,
+            summary=summary,
         )
         self.db.add(db_ticket)
         await self.db.commit()
@@ -43,9 +43,7 @@ class TicketRepository:
             stmt = stmt.where(models.Ticket.priority == priority.value)
 
         stmt = (
-            stmt.order_by(models.Ticket.created_at.desc())
-            .limit(limit)
-            .offset(offset)
+            stmt.order_by(models.Ticket.created_at.desc()).limit(limit).offset(offset)
         )
         result = await self.db.execute(stmt)
         return list(result.scalars().all())

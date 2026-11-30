@@ -89,11 +89,16 @@ class TicketCreate(BaseModel):
     user_id: int
     reason: str
     summary: str
-    priority: Priority
-    status: TicketStatus
 
 
 class TicketOut(TicketCreate):
     id: int
+    priority: Priority
+    status: TicketStatus
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+
+class TicketUpdate(BaseModel):
+    status: TicketStatus | None = None
+    priority: Priority | None = None
