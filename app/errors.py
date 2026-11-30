@@ -28,3 +28,8 @@ class DocumentNotFoundError(AppError):
 class TicketNotFoundError(AppError):
     status_code = 404
     detail = "Ticket bulunamadı"
+
+
+class ConversationNotFoundError(AppError):
+    status_code = 404
+    detail = "Conversation bulunamadı"

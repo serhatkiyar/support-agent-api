@@ -31,9 +31,16 @@ class UserOut(UserBase):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ConversationCreate(BaseModel):
-    user_id: int
+class ConversationBase(BaseModel):
     context_metadata: dict | None = None
+
+
+class ConversationCreate(ConversationBase):
+    user_id: int
+
+
+class ConversationUpdate(ConversationBase):
+    status: ConvStatus
 
 
 class ConversationOut(ConversationCreate):
