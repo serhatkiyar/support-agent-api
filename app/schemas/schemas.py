@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from ..models.enums import ConvStatus, Priority, Role, TicketStatus
 
@@ -109,3 +109,46 @@ class TicketOut(TicketCreate):
 class TicketUpdate(BaseModel):
     status: TicketStatus | None = None
     priority: Priority | None = None
+
+
+class AgentDecision(BaseModel):
+    reply: str = Field(description="Müşteriye gönderilecek Türkçe yanıt.")
+    confidence_score: float = Field(
+        ge=0.0,
+        le=1.0,
+        description="Yanıtın bilgi bankası bağlamına ne kadar dayandığına dair 0.0 ile 1.0 arası güven skoru.",
+    )
+    next_status: ConvStatus = Field(
+        description=(
+            "Konuşmanın yeni durumu: "
+            "ACTIVE (sohbet devam ediyor), "
+            "WAITING_CONFIRMATION (çözüm sunuldu, müşteri onayı bekleniyor), "
+            "RESOLVED (müşteri sorunun çözüldüğünü onayladı), "
+            "ESCALATED (destek ekibine aktarıldı)"
+        )
+    )
+    ticket_reason: str | None = Field(
+        default=None,
+        description="Yalnızca next_status ESCALATED ise doldurulur, aksi halde null: aktarma sebebi.",
+    )
+    ticket_summary: str | None = Field(
+        default=None,
+        description="Yalnızca next_status ESCALATED ise doldurulur, aksi halde null: destek ekibi için 1-2 cümlelik özet.",
+    )
+    ticket_priority: Priority | None = Field(
+        default=None,
+        description="Yalnızca next_status ESCALATED ise doldurulur, aksi halde null: talebin önceliği.",
+    )
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    status: ConvStatus
+    confidence_score: float = Field(ge=0.0, le=1.0)
+    latency_ms: float
+    token_usage: int | None = None
+    ticket: TicketOut | None = None

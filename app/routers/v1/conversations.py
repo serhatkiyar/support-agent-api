@@ -3,12 +3,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.database import get_db
 from ...schemas.schemas import (
+    ChatRequest,
+    ChatResponse,
     ConversationCreate,
     ConversationOut,
     ConversationUpdate,
     MessageCreate,
     MessageOut,
 )
+from ...services.agent_service import AgentService
 from ...services.conversation_service import ConversationService
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
@@ -74,3 +77,15 @@ async def update_status(
     conv_service = ConversationService(db)
     conv_updated = await conv_service.update_status(conv_id, conv)
     return conv_updated
+
+
+@router.post("/{conv_id}/chat")
+async def chat(
+    conv_id: int,
+    chat_request: ChatRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ChatResponse:
+    agent_service = AgentService(db)
+    return await agent_service.handle_message(
+        conversation_id=conv_id, user_message=chat_request.message
+    )

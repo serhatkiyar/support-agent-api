@@ -14,11 +14,16 @@ class TicketService:
         self.ticket_repo = TicketRepository(db)
 
     async def create_ticket(
-        self, conversation_id: int, user_id: int, reason: str, summary: str
+        self,
+        conversation_id: int,
+        user_id: int,
+        reason: str,
+        summary: str,
+        priority: Priority = Priority.low,
     ) -> TicketOut:
 
         ticket = await self.ticket_repo.create_ticket(
-            conversation_id, user_id, reason, summary
+            conversation_id, user_id, reason, summary, priority
         )
         return TicketOut.model_validate(ticket)
 

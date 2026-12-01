@@ -10,7 +10,12 @@ class TicketRepository:
         self.db = db
 
     async def create_ticket(
-        self, conversation_id: int, user_id: int, reason: str, summary: str
+        self,
+        conversation_id: int,
+        user_id: int,
+        reason: str,
+        summary: str,
+        priority: Priority = Priority.low,
     ) -> models.Ticket:
 
         db_ticket = models.Ticket(
@@ -18,6 +23,7 @@ class TicketRepository:
             user_id=user_id,
             reason=reason,
             summary=summary,
+            priority=priority.value,
         )
         self.db.add(db_ticket)
         await self.db.commit()
