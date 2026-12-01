@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
-from ..models.enums import ConvStatus, Priority, TicketStatus
+from ..models.enums import ConvStatus, Priority, Role, TicketStatus
 
 
 class UserBase(BaseModel):
@@ -52,7 +52,7 @@ class ConversationOut(ConversationCreate):
 
 class MessageCreate(BaseModel):
     conversation_id: int
-    role: str
+    role: Role
     content: str
     token_usage: int | None = None
     latency_ms: float | None = None
@@ -83,7 +83,7 @@ class DocumentChunkBase(BaseModel):
 
 
 class DocumentChunkCreate(DocumentChunkBase):
-    embedding: list[float]
+    pass
 
 
 class DocumentChunkOut(DocumentChunkBase):

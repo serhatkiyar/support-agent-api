@@ -8,11 +8,13 @@ from ..schemas.schemas import (
     KnowledgeDocumentCreate,
     KnowledgeDocumentOut,
 )
+from ..services.embedding_service import EmbeddingService
 
 
 class KnowledgeService:
     def __init__(self, db: AsyncSession):
         self.knowledge_repo = KnowledgeRepository(db)
+        self.embedding_service = EmbeddingService()
 
     async def add_document(
         self, document: KnowledgeDocumentCreate
@@ -23,11 +25,14 @@ class KnowledgeService:
         return db_document
 
     async def add_chunks(self, document_chunk: DocumentChunkCreate) -> DocumentChunkOut:
+        chunk_embedded = await self.embedding_service.get_embedding(
+            text=document_chunk.content
+        )
         chunk = await self.knowledge_repo.add_chunks(
             document_id=document_chunk.document_id,
             content=document_chunk.content,
             chunk_index=document_chunk.chunk_index,
-            embedding=document_chunk.embedding,
+            embedding=chunk_embedded,
         )
 
         return DocumentChunkOut.model_validate(chunk)
@@ -57,7 +62,10 @@ class KnowledgeService:
         limit: int = 5,
         rrf_k: int = 60,
     ) -> list[DocumentChunkOut]:
-        query_embedding: list[float] = []  # TODO: embedding eklenecek.
+        query_embedding = await self.embedding_service.get_embedding(
+            text=query_text, task_type="RETRIEVAL_QUERY"
+        )
+
         chunks = await self.knowledge_repo.search(
             query_text=query_text,
             query_embedding=query_embedding,

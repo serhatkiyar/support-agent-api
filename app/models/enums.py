@@ -19,3 +19,9 @@ class TicketStatus(StrEnum):
     open = "OPEN"
     in_progress = "IN_PROGRESS"
     resolved = "RESOLVED"  # Çözüldü
+
+
+class Role(StrEnum):
+    user = "USER"
+    assistant = "ASSISTANT"
+    system = "SYSTEM"

@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     DATABASE_HOST: str
     DATABASE_PORT: int
     DATABASE_NAME: str
+    GEMINI_API_KEY: str
+    EMBEDDING_MODEL: str
+    EMBEDDING_DIMENSIONS: int
+    LLM_MODEL: str
 
     @property
     def SQL_ALCHEMY_URL(self) -> str:
