@@ -32,15 +32,17 @@ class AgentService:
         decision = llm_result.decision
         final_status = decision.next_status
         ticket = None
+
         if decision.confidence_score < 0.5 or final_status == ConvStatus.escalated:
             final_status = ConvStatus.escalated
-            ticket = await self.ticket_service.create_ticket(
-                conv.id,
-                conv.user_id,
-                decision.ticket_reason or "Düşük güven skoru nedeniyle aktarıldı.",
-                decision.ticket_summary or user_message,
-                decision.ticket_priority or Priority.medium,
-            )
+            if conv.status != ConvStatus.escalated:
+                ticket = await self.ticket_service.create_ticket(
+                    conv.id,
+                    conv.user_id,
+                    decision.ticket_reason or "Düşük güven skoru nedeniyle aktarıldı.",
+                    decision.ticket_summary or user_message,
+                    decision.ticket_priority or Priority.medium,
+                )
         if conv.status != final_status:
             await self.conv_service.update_status(
                 conv.id, ConversationUpdate(status=final_status)
