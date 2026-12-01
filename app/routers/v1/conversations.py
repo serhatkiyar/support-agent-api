@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...core.database import get_db
+from ...core.rate_limit import rate_limit
 from ...schemas.schemas import (
     ChatRequest,
     ChatResponse,
@@ -79,7 +80,10 @@ async def update_status(
     return conv_updated
 
 
-@router.post("/{conv_id}/chat")
+@router.post(
+    "/{conv_id}/chat",
+    dependencies=[Depends(rate_limit(10, 60, scope="chat"))],
+)
 async def chat(
     conv_id: int,
     chat_request: ChatRequest,

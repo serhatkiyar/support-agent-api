@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str
     EMBEDDING_DIMENSIONS: int
     LLM_MODEL: str
+    REDIS_URL: str = "redis://localhost:6379/0"
 
     @property
     def SQL_ALCHEMY_URL(self) -> str:

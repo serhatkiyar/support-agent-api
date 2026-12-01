@@ -1,9 +1,11 @@
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .core.database import get_db
+from .core.redis import get_redis
 from .errors import AppError
 from .routers.v1 import conversations, documents, tickets, users
 
@@ -31,6 +33,12 @@ async def root():
 
 
 @app.get("/health")
-async def health(db: AsyncSession = Depends(get_db)):
+async def health(
+    db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
+):
     result = await db.execute(text("SELECT 1"))
-    return {"database": result.scalar_one_or_none()}
+    return {
+        "database": result.scalar_one_or_none(),
+        "redis": await redis.ping(),
+    }
