@@ -6,6 +6,8 @@ from ...core.database import get_db
 from ...schemas.schemas import (
     DocumentChunkCreate,
     DocumentChunkOut,
+    DocumentIngestOut,
+    DocumentIngestRequest,
     KnowledgeDocumentCreate,
     KnowledgeDocumentOut,
 )
@@ -78,3 +80,12 @@ async def add_chunks(chunk: DocumentChunkCreate, db: AsyncSession = Depends(get_
         "message": "Chunk ekleme işlemi başarılı",
         "chunk": DocumentChunkOut.model_validate(chunk_db),
     }
+
+
+@router.post("/ingest", status_code=status.HTTP_201_CREATED)
+async def ingest_document(
+    payload: DocumentIngestRequest,
+    db: AsyncSession = Depends(get_db),
+) -> DocumentIngestOut:
+    knowledge_service = KnowledgeService(db)
+    return await knowledge_service.ingest_document(payload=payload)

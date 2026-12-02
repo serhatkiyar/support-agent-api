@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...core.auth import require_admin
 from ...core.database import get_db
 from ...core.rate_limit import rate_limit
 from ...schemas.schemas import (
@@ -18,7 +19,11 @@ from ...services.conversation_service import ConversationService
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
-@router.post("/messages", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/messages",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin)],
+)
 async def add_message(
     message: MessageCreate,
     db: AsyncSession = Depends(get_db),
@@ -28,7 +33,7 @@ async def add_message(
     return message
 
 
-@router.get("/users/{user_id}")
+@router.get("/users/{user_id}", dependencies=[Depends(require_admin)])
 async def list_user_conversations(
     user_id: int, limit: int = 50, offset: int = 0, db: AsyncSession = Depends(get_db)
 ) -> list[ConversationOut]:
@@ -69,7 +74,7 @@ async def create_conv(
     }
 
 
-@router.put("/{conv_id}")
+@router.put("/{conv_id}", dependencies=[Depends(require_admin)])
 async def update_status(
     conv_id: int,
     conv: ConversationUpdate,

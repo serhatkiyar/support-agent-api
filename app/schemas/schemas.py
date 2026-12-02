@@ -127,6 +127,9 @@ class AgentDecision(BaseModel):
             "ESCALATED (destek ekibine aktarıldı)"
         )
     )
+    requires_knowledge_base: bool = Field(
+        description="Mesajı doğru yanıtlamak için kurum dokümanlarından/kurallarından bilgi gerekip gerekmediği (selamlama, teşekkür gibi sohbetlerde False)."
+    )
     ticket_reason: str | None = Field(
         default=None,
         description="Yalnızca next_status ESCALATED ise doldurulur, aksi halde null: aktarma sebebi.",
@@ -152,3 +155,12 @@ class ChatResponse(BaseModel):
     latency_ms: float
     token_usage: int | None = None
     ticket: TicketOut | None = None
+
+
+class DocumentIngestRequest(KnowledgeDocumentCreate):
+    content: str = Field(..., min_length=10)
+
+
+class DocumentIngestOut(BaseModel):
+    document: KnowledgeDocumentOut
+    chunk_count: int

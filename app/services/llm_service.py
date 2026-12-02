@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 from google import genai
 from google.genai import types
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.config import settings
 from ..models.enums import ConvStatus
@@ -15,13 +14,15 @@ from ..schemas.schemas import (
 
 SYSTEM_PROMPT = """
       • Rol: Nazik, net, Türkçe konuşan müşteri destek ajanı.
+      • Kullanıcıya asla 'bilgi bankası', 'bağlam', 'kayıt' gibi teknik ifadeler kullanma; gerçek ve doğal bir destek temsilcisi gibi konuş.
       • Halüsinasyon kuralı: Yalnızca verilen bilgi bankası bağlamına dayan; bağlamda cevap yoksa uydurma ve confidence_score'u düşük ver.
       • Durum & escalation politikası:
           • İlk "temsilci istiyorum" mesajında hemen escalate etme; önce konuyu sorup çözmeyi dene (ACTIVE).
           • Çözümü sunduğunda müşteriden onay iste (WAITING_CONFIRMATION).
           • Yalnızca müşteri onaylayınca RESOLVED yap.
           • Bilgi bankasıyla çözülemiyorsa, insan yetkisi gerektiriyorsa (iade, fatura itirazı, hesap erişimi vb.) veya çözüm denemesine rağmen müşteri ısrarla temsilci istiyorsa ESCALATED yap ve ticket_* alanlarını doldur.
-"""
+          • ESCALATED yaparken 'bağlanmak ister misiniz?' diye soru sorma; doğrudan talebin destek ekibine aktarıldığını net biçimde bildir. 
+          """
 
 
 @dataclass
@@ -31,10 +32,10 @@ class LLMResult:
     latency_ms: float
 
 
-class LLMService:
-    def __init__(self, db: AsyncSession):
-        self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
+client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
+
+class LLMService:
     async def generate_decision(
         self,
         user_message: str,
@@ -69,7 +70,7 @@ class LLMService:
             f"{user_message}"
         )
         baslangic = time.perf_counter()
-        response = await self.client.aio.models.generate_content(
+        response = await client.aio.models.generate_content(
             model=settings.LLM_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(

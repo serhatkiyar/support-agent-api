@@ -5,10 +5,13 @@ from ..repositories.knowledge_repo import KnowledgeRepository
 from ..schemas.schemas import (
     DocumentChunkCreate,
     DocumentChunkOut,
+    DocumentIngestOut,
+    DocumentIngestRequest,
     KnowledgeDocumentCreate,
     KnowledgeDocumentOut,
 )
 from ..services.embedding_service import EmbeddingService
+from .chunking import chunk_text
 
 
 class KnowledgeService:
@@ -74,3 +77,25 @@ class KnowledgeService:
         )
 
         return [DocumentChunkOut.model_validate(chunk) for chunk in chunks]
+
+    async def ingest_document(
+        self, payload: DocumentIngestRequest
+    ) -> DocumentIngestOut:
+        pieces = chunk_text(payload.content)
+        doc = await self.knowledge_repo.add_document(
+            title=payload.title, source_type=payload.source_type
+        )
+        for index, piece in enumerate(pieces):
+            embedding = await self.embedding_service.get_embedding(
+                piece, task_type="RETRIEVAL_DOCUMENT"
+            )
+            await self.knowledge_repo.add_chunks(
+                document_id=doc.id,
+                content=piece,
+                chunk_index=index,
+                embedding=embedding,
+            )
+        return DocumentIngestOut(
+            document=KnowledgeDocumentOut.model_validate(doc),
+            chunk_count=len(pieces),
+        )
