@@ -2,7 +2,7 @@
 
 Backend API for an AI-assisted customer support agent built with FastAPI, PostgreSQL (`pgvector`), Redis, and Google Gemini.
 
-Live in production as the support assistant powering [etudya.com](https://etudya.com).
+Live in production as **Etu**, the AI support assistant at [etudya.com/etu](https://etudya.com/etu).
 
 ## Features
 
