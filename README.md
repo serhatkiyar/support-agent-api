@@ -1,35 +1,45 @@
 # Support Agent API
 
-Backend API for an AI-assisted customer support system built with FastAPI, PostgreSQL (`pgvector`), and Redis.
+Backend API for an AI-assisted customer support agent built with FastAPI, PostgreSQL (`pgvector`), Redis, and Google Gemini.
 
-> **Status:** Work in progress. Core database models, repositories, user management, and knowledge base document endpoints are implemented; hybrid RAG retrieval, ticket workflows, and tests are next.
+Live in production as the support assistant powering [etudya.com](https://etudya.com).
+
+## Features
+
+- **Hybrid RAG Search (RRF):** Combines `pgvector` cosine similarity and PostgreSQL Turkish full-text search (`to_tsvector` / `ts_rank_cd`) via Reciprocal Rank Fusion in a single SQL query.
+- **Paragraph-Aware Chunking & Ingestion:** `POST /documents/ingest` splits documents along paragraph boundaries (with overlap fallback for long paragraphs), generates Gemini embeddings, and stores chunks with search vectors.
+- **Structured Agent Decisions & Auto-Escalation:** Uses Gemini JSON schema output (`AgentDecision`) to track conversation state (`ACTIVE`, `WAITING_CONFIRMATION`, `RESOLVED`, `ESCALATED`), auto-create support tickets on low confidence or explicit handoff, and prevent duplicate tickets.
+- **Observability:** Persists `token_usage`, `latency_ms`, and `confidence_score` per assistant message.
+- **Protection:** Async Redis per-IP rate limiting (fail-open, `X-Forwarded-For` aware, `429` + `Retry-After`) and timing-safe `X-Admin-Key` authentication for admin endpoints.
 
 ## Stack
 
 - **API:** FastAPI, Pydantic v2, Uvicorn
 - **Database:** PostgreSQL 17 (`pgvector`), SQLAlchemy 2.0 (async / `asyncpg`), Alembic
-- **Cache:** Redis
-- **Security:** Argon2 password hashing (`pwdlib`)
-- **Infra:** Docker, Docker Compose
+- **Cache & Rate Limiting:** Redis (`redis.asyncio`)
+- **AI:** Google Gemini (`google-genai`)
+- **Security:** Argon2 password hashing (`pwdlib`), `X-Admin-Key` (`secrets.compare_digest`)
+- **Tests:** Pytest, `pytest-asyncio`, HTTPX
 
 ## Project Structure
 
 ```text
 app/
-├── core/           # Settings, async DB session, password hashing
-├── models/         # SQLAlchemy models and enums
-├── repositories/   # Data access (users, knowledge, conversations, tickets)
-├── schemas/        # Pydantic request/response schemas
-├── services/       # Business logic
-├── routers/v1/     # Versioned API endpoints
-├── errors.py       # Application exception types
-└── main.py         # FastAPI app and health check
+├── core/           # Config, async DB, Redis client, rate limiter, admin auth, password hashing
+├── models/         # SQLAlchemy ORM models and enums
+├── repositories/   # Data access (users, knowledge + hybrid RRF search, conversations, tickets)
+├── schemas/        # Pydantic request/response and AgentDecision schemas
+├── services/       # Agent, LLM, embedding, chunking, knowledge, conversation, ticket, user services
+├── routers/v1/     # Versioned REST endpoints
+├── errors.py       # Domain exception types
+└── main.py         # FastAPI app and /health (DB + Redis)
 alembic/            # Database migrations
+tests/              # Unit and API tests (chunking, auth, rate limit, agent escalation)
 ```
 
 ## Local Setup
 
-1. Copy the environment file and adjust values as needed:
+1. Copy the environment file and add your `GEMINI_API_KEY` and `ADMIN_API_KEY`:
    ```bash
    cp .env.example .env
    ```
@@ -39,24 +49,27 @@ alembic/            # Database migrations
    docker compose up -d
    ```
 
-3. Create a virtual environment and install dependencies:
+3. Install dependencies and run migrations:
    ```bash
    python -m venv .venv
-   # Windows
-   .venv\Scripts\activate
-   # macOS / Linux
-   source .venv/bin/activate
-
+   .venv\Scripts\activate   # macOS/Linux: source .venv/bin/activate
    pip install -r requirements.txt
+   alembic upgrade head
    ```
 
-4. Run database migrations and start the server:
+4. Start the API:
    ```bash
-   alembic upgrade head
    uvicorn app.main:app --reload
    ```
 
-API docs are available at `http://localhost:8000/docs` and the health check at `http://localhost:8000/health`.
+- Docs: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/health`
+
+## Running Tests
+
+```bash
+pytest -v
+```
 
 ## License
 
