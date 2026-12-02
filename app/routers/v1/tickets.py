@@ -1,12 +1,15 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...core.auth import require_admin
 from ...core.database import get_db
 from ...models.enums import Priority, TicketStatus
 from ...schemas.schemas import TicketCreate, TicketOut, TicketUpdate
 from ...services.ticket_service import TicketService
 
-router = APIRouter(prefix="/tickets", tags=["Tickets"])
+router = APIRouter(
+    prefix="/tickets", tags=["Tickets"], dependencies=[Depends(require_admin)]
+)
 
 
 @router.get("/")

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...core.auth import require_admin
 from ...core.database import get_db
 from ...schemas.schemas import (
     DocumentChunkCreate,
@@ -10,7 +11,9 @@ from ...schemas.schemas import (
 )
 from ...services.knowledge_service import KnowledgeService
 
-router = APIRouter(prefix="/documents", tags=["Documents"])
+router = APIRouter(
+    prefix="/documents", tags=["Documents"], dependencies=[Depends(require_admin)]
+)
 
 
 @router.get("/")

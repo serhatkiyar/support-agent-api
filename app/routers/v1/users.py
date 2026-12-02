@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...core.auth import require_admin
 from ...core.database import get_db
 from ...schemas.schemas import UserCreate, UserOut
 from ...services.user_service import UserService
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(
+    prefix="/users", tags=["Users"], dependencies=[Depends(require_admin)]
+)
 
 
 @router.get("/{user_id}")
