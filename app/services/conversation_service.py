@@ -58,3 +58,11 @@ class ConversationService:
             conversation_id, limit, offset
         )
         return [MessageOut.model_validate(message) for message in messages]
+
+    async def list_recent_messages(
+        self, conversation_id: int, limit: int = 20
+    ) -> list[MessageOut]:
+        messages = await self.conversation_repo.list_recent_messages(
+            conversation_id, limit
+        )
+        return [MessageOut.model_validate(message) for message in messages]

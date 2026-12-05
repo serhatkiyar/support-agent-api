@@ -19,7 +19,9 @@ class AgentService:
         self, conversation_id: int, user_message: str
     ) -> ChatResponse:
         conv = await self.conv_service.get_conversation(conversation_id)
-        history = await self.conv_service.list_messages(conversation_id, limit=20)
+        history = await self.conv_service.list_recent_messages(
+            conversation_id, limit=20
+        )
         await self.conv_service.add_message(
             MessageCreate(
                 conversation_id=conversation_id, role=Role.user, content=user_message

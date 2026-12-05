@@ -91,9 +91,23 @@ class ConversationRepository:
         stmt = (
             select(models.Message)
             .where(models.Message.conversation_id == conversation_id)
-            .order_by(models.Message.created_at.asc())
+            .order_by(models.Message.created_at.asc(), models.Message.id.asc())
             .limit(limit)
             .offset(offset)
         )
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
+
+    async def list_recent_messages(
+        self, conversation_id: int, limit: int = 20
+    ) -> list[models.Message]:
+        stmt = (
+            select(models.Message)
+            .where(models.Message.conversation_id == conversation_id)
+            .order_by(models.Message.created_at.desc(), models.Message.id.desc())
+            .limit(limit)
+        )
+        result = await self.db.execute(stmt)
+        messages = list(result.scalars().all())
+        messages.reverse()
+        return messages
