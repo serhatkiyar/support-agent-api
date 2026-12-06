@@ -3,15 +3,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..models.enums import ConvStatus, Priority, Role
 from ..schemas.schemas import ChatResponse, ConversationUpdate, MessageCreate
 from ..services.conversation_service import ConversationService
-from ..services.knowledge_service import KnowledgeService
 from ..services.ticket_service import TicketService
+from ..tools import ToolContext
 from .llm_service import LLMService
 
 
 class AgentService:
     def __init__(self, db: AsyncSession):
+        self.db = db
         self.llm_service = LLMService()
-        self.knowledge_service = KnowledgeService(db)
         self.conv_service = ConversationService(db)
         self.ticket_service = TicketService(db)
 
@@ -27,10 +27,19 @@ class AgentService:
                 conversation_id=conversation_id, role=Role.user, content=user_message
             )
         )
-        chunks = await self.knowledge_service.search(query_text=user_message, limit=5)
-        llm_result = await self.llm_service.generate_decision(
-            user_message, chunks, history, conv.status
+
+        tool_ctx = ToolContext(
+            self.db,
+            conv.user_id,
+            conversation_id=conv.id,
         )
+        llm_result = await self.llm_service.generate_decision(
+            user_message=user_message,
+            history=history,
+            current_status=conv.status,
+            tool_ctx=tool_ctx,
+        )
+
         decision = llm_result.decision
         final_status = decision.next_status
         ticket = None

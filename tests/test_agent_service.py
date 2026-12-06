@@ -36,8 +36,6 @@ def _build_service(conv: ConversationOut, decision: AgentDecision) -> AgentServi
     service.conv_service = AsyncMock()
     service.conv_service.get_conversation.return_value = conv
     service.conv_service.list_recent_messages.return_value = []
-    service.knowledge_service = AsyncMock()
-    service.knowledge_service.search.return_value = []
     service.ticket_service = AsyncMock()
     service.ticket_service.create_ticket.return_value = _make_ticket()
     service.llm_service = AsyncMock()
