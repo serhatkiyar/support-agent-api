@@ -208,13 +208,13 @@ class LLMService:
             if call.name == SUBMIT_DECISION_NAME:
                 try:
                     decision = AgentDecision.model_validate(call.args or {})
+                    return LLMResult(
+                        decision=decision,
+                        token_usage=total_tokens if has_token_usage else None,
+                        latency_ms=latency_ms,
+                    )
                 except ValidationError:
                     pass
-                return LLMResult(
-                    decision=decision,
-                    token_usage=total_tokens if has_token_usage else None,
-                    latency_ms=latency_ms,
-                )
 
         return LLMResult(
             decision=AgentDecision(

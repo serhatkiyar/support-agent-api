@@ -294,3 +294,40 @@ async def test_llm_service_forces_submit_decision_after_max_rounds():
     ]
     assert result.decision.next_status == ConvStatus.escalated
     assert result.token_usage == 50 * MAX_TOOL_ROUNDS + 80
+
+
+async def test_llm_service_falls_back_when_forced_submit_is_invalid():
+    registry = ToolRegistry()
+    registry.register(
+        ToolDefinition(
+            name="echo",
+            description="Echo",
+            args_model=_EchoArgs,
+            handler=AsyncMock(return_value={"echo": "loop"}),
+        )
+    )
+
+    loop_turn = _make_gemini_response([("echo", {"text": "loop"})], total_tokens=40)
+    invalid_final_turn = _make_gemini_response(
+        [(SUBMIT_DECISION_NAME, {"reply": "eksik alanlı karar"})],
+        total_tokens=60,
+    )
+    mock_generate = AsyncMock(
+        side_effect=[loop_turn] * MAX_TOOL_ROUNDS + [invalid_final_turn]
+    )
+
+    service = LLMService(registry=registry)
+    with patch.object(
+        llm_service.client.aio.models, "generate_content", mock_generate
+    ):
+        result = await service.generate_decision(
+            user_message="Geçersiz final karar testi",
+            history=[],
+            current_status=ConvStatus.active,
+            tool_ctx=_make_ctx(),
+        )
+
+    assert result.decision.next_status == ConvStatus.escalated
+    assert result.decision.confidence_score == 0.0
+    assert result.decision.ticket_summary == "Geçersiz final karar testi"
+    assert result.token_usage == 40 * MAX_TOOL_ROUNDS + 60

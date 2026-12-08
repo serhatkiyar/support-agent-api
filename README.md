@@ -6,10 +6,10 @@ Live in production as **Etu**, the AI support assistant at [etudya.com/etu](http
 
 ## Features
 
+- **Tool-Using Agent Loop & Structured Decisions:** Runs a multi-turn Gemini function-calling loop over a typed `ToolRegistry` (`search_knowledge_base`, `get_my_tickets`) with `ANY` mode and forced `submit_decision` finalization (`AgentDecision` schema) to enforce conversation states (`ACTIVE`, `WAITING_CONFIRMATION`, `RESOLVED`, `ESCALATED`), auto-create support tickets on low confidence or explicit handoff, and prevent duplicate tickets.
 - **Hybrid RAG Search (RRF):** Combines `pgvector` cosine similarity and PostgreSQL Turkish full-text search (`to_tsvector` / `ts_rank_cd`) via Reciprocal Rank Fusion in a single SQL query.
 - **Paragraph-Aware Chunking & Ingestion:** `POST /documents/ingest` splits documents along paragraph boundaries (with overlap fallback for long paragraphs), generates Gemini embeddings, and stores chunks with search vectors.
-- **Structured Agent Decisions & Auto-Escalation:** Uses Gemini JSON schema output (`AgentDecision`) to track conversation state (`ACTIVE`, `WAITING_CONFIRMATION`, `RESOLVED`, `ESCALATED`), auto-create support tickets on low confidence or explicit handoff, and prevent duplicate tickets.
-- **Observability:** Persists `token_usage`, `latency_ms`, and `confidence_score` per assistant message.
+- **Observability:** Persists per-message `token_usage` (accumulated across tool rounds), `latency_ms`, and `confidence_score`.
 - **Protection:** Async Redis per-IP rate limiting (fail-open, `X-Forwarded-For` aware, `429` + `Retry-After`) and timing-safe `X-Admin-Key` authentication for admin endpoints.
 
 ## Stack
@@ -30,11 +30,12 @@ app/
 ├── repositories/   # Data access (users, knowledge + hybrid RRF search, conversations, tickets)
 ├── schemas/        # Pydantic request/response and AgentDecision schemas
 ├── services/       # Agent, LLM, embedding, chunking, knowledge, conversation, ticket, user services
+├── tools/          # Typed ToolRegistry and built-in read tools (knowledge base search, user tickets)
 ├── routers/v1/     # Versioned REST endpoints
 ├── errors.py       # Domain exception types
 └── main.py         # FastAPI app and /health (DB + Redis)
 alembic/            # Database migrations
-tests/              # Unit and API tests (chunking, auth, rate limit, agent escalation)
+tests/              # Unit and API tests (tools/agent loop, chunking, auth, rate limit, escalation)
 ```
 
 ## Local Setup
