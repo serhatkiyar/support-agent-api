@@ -127,8 +127,7 @@ class LLMService:
         contents = _build_contents(history, user_message)
 
         baslangic = time.perf_counter()
-        total_tokens = 0
-        has_token_usage = False
+        total_tokens: int | None = None
 
         for _ in range(MAX_TOOL_ROUNDS):
             response = await client.aio.models.generate_content(
@@ -143,8 +142,9 @@ class LLMService:
                 response.usage_metadata
                 and response.usage_metadata.total_token_count is not None
             ):
-                total_tokens += response.usage_metadata.total_token_count
-                has_token_usage = True
+                total_tokens = (
+                    total_tokens or 0
+                ) + response.usage_metadata.total_token_count
 
             calls = response.function_calls or []
             if not calls:
@@ -160,7 +160,7 @@ class LLMService:
                         latency_ms = round((time.perf_counter() - baslangic) * 1000, 2)
                         return LLMResult(
                             decision=decision,
-                            token_usage=total_tokens if has_token_usage else None,
+                            token_usage=total_tokens,
                             latency_ms=latency_ms,
                         )
                     except ValidationError as exc:
@@ -200,8 +200,9 @@ class LLMService:
             final_response.usage_metadata
             and final_response.usage_metadata.total_token_count is not None
         ):
-            total_tokens += final_response.usage_metadata.total_token_count
-            has_token_usage = True
+            total_tokens = (
+                total_tokens or 0
+            ) + final_response.usage_metadata.total_token_count
 
         latency_ms = round((time.perf_counter() - baslangic) * 1000, 2)
         for call in final_response.function_calls or []:
@@ -210,7 +211,7 @@ class LLMService:
                     decision = AgentDecision.model_validate(call.args or {})
                     return LLMResult(
                         decision=decision,
-                        token_usage=total_tokens if has_token_usage else None,
+                        token_usage=total_tokens,
                         latency_ms=latency_ms,
                     )
                 except ValidationError:
@@ -225,6 +226,6 @@ class LLMService:
                 ticket_reason="Ajan maksimum araç turuna ulaştı ve karar üretemedi.",
                 ticket_summary=user_message,
             ),
-            token_usage=total_tokens if has_token_usage else None,
+            token_usage=total_tokens,
             latency_ms=latency_ms,
         )

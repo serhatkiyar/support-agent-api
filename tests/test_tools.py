@@ -331,3 +331,35 @@ async def test_llm_service_falls_back_when_forced_submit_is_invalid():
     assert result.decision.confidence_score == 0.0
     assert result.decision.ticket_summary == "Geçersiz final karar testi"
     assert result.token_usage == 40 * MAX_TOOL_ROUNDS + 60
+
+
+async def test_llm_service_returns_none_token_usage_when_metadata_missing():
+    response = _make_gemini_response(
+        [
+            (
+                SUBMIT_DECISION_NAME,
+                {
+                    "reply": "Merhaba!",
+                    "confidence_score": 1.0,
+                    "next_status": "ACTIVE",
+                    "requires_knowledge_base": False,
+                },
+            )
+        ],
+        total_tokens=None,
+    )
+    mock_generate = AsyncMock(return_value=response)
+
+    service = LLMService(registry=ToolRegistry())
+    with patch.object(
+        llm_service.client.aio.models, "generate_content", mock_generate
+    ):
+        result = await service.generate_decision(
+            user_message="Selam",
+            history=[],
+            current_status=ConvStatus.active,
+            tool_ctx=_make_ctx(),
+        )
+
+    assert result.decision.reply == "Merhaba!"
+    assert result.token_usage is None
